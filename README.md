@@ -77,11 +77,22 @@ Sci::expressDelivery('EX-7K4M-XP2A');
 Sci::cancelExpressDelivery('EX-7K4M-XP2A');
 ```
 
-Sans positions, c'est le forfait de la ville ; une ville sans forfait refuse avec `coordinates_required`. Autres refus : `no_rate`, `too_far`, `insufficient_credit`, `not_cancellable`.
+**Commande pas encore prête** (un plat en cuisine, un colis à emballer) : donnez `ready_at`, une date PHP ou une heure ISO 8601 avec son fuseau. La course n'est proposée aux coursiers que peu avant (10 minutes par défaut), pour qu'aucun n'attende au comptoir, et le délai de recherche d'un coursier compte à partir de là. Une heure passée vaut « prête tout de suite ».
+
+```php
+Sci::createExpressDelivery([
+    'reference' => 'CMD-105',
+    // …
+    'ready_at' => now()->addMinutes(20), // prête dans 20 minutes
+    'vehicle' => 'car',                   // objet lourd ou encombrant : voiture seulement (bike, moto, car)
+]);
+```
+
+Sans positions, c'est le forfait de la ville ; une ville sans forfait refuse avec `coordinates_required`. Autres refus : `no_rate`, `too_far`, `insufficient_credit`, `not_cancellable`, `invalid_ready_at`, `ready_too_late` (plus de 12 heures à l'avance). `vehicle` : le plus petit véhicule qui convient (`bike` tout véhicule, `moto`, `car`) ; la course n'est proposée qu'aux coursiers dont le véhicule convient.
 
 ## Notifications
 
-Le paquet crée la route `POST /sci/webhook` et vérifie la signature. Indiquez `https://votre-appli.example/sci/webhook` au coordinateur, puis écoutez l'événement :
+Le paquet crée la route `POST /sci/webhook` et vérifie la signature. Indiquez `https://votre-appli.example/sci/webhook` à l'équipe de Sci Relais (ou saisissez-la dans le portail, rubrique Intégrations), puis écoutez l'événement :
 
 ```php
 use SciRelais\Laravel\Events\ShipmentStatusChanged;
@@ -117,7 +128,7 @@ $price = Sci::forKey($shop->sci_key)->quote([...]);
 
 `SCI_KEY` peut alors rester vide. Vérifier la clé d'un vendeur : `php artisan sci:check --key=…`
 
-Notifications : chaque vendeur a sa propre adresse, avec un identifiant que vous choisissez (lettres, chiffres, `-` et `_`), par exemple `https://votre-appli.example/sci/webhook/boutique-12`. Indiquez-la au coordinateur pour ce compte, avec son secret. Dans un fournisseur de services, dites au paquet comment retrouver le secret :
+Notifications : chaque vendeur a sa propre adresse, avec un identifiant que vous choisissez (lettres, chiffres, `-` et `_`), par exemple `https://votre-appli.example/sci/webhook/boutique-12`. Indiquez-la à l'équipe de Sci Relais (ou saisissez-la dans le portail, rubrique Intégrations) pour ce compte, avec son secret. Dans un fournisseur de services, dites au paquet comment retrouver le secret :
 
 ```php
 use SciRelais\Laravel\Facades\Sci;

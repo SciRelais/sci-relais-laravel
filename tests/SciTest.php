@@ -78,6 +78,17 @@ final class SciTest extends TestCase
         ], $sent);
     }
 
+    public function test_une_date_php_part_en_iso_8601(): void
+    {
+        Http::fake(['*' => Http::response(['data' => ['code' => 'EX-1']], 201)]);
+
+        Sci::createExpressDelivery(['reference' => 'CMD-1', 'ready_at' => new \DateTimeImmutable('2026-12-03 12:40:00', new \DateTimeZone('Africa/Ndjamena'))]);
+        Sci::createExpressDelivery(['reference' => 'CMD-2', 'ready_at' => '2026-12-03T12:40:00+01:00']);
+
+        $sent = Http::recorded()->map(fn (array $pair) => $pair[0]['ready_at'])->all();
+        $this->assertSame(['2026-12-03T12:40:00+01:00', '2026-12-03T12:40:00+01:00'], $sent);
+    }
+
     public function test_un_refus_donne_son_code_stable(): void
     {
         Http::fake(['*' => Http::response(['error' => ['code' => 'insufficient_credit', 'message' => 'Crédit insuffisant']], 402)]);

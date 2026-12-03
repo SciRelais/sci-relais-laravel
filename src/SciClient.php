@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SciRelais\Laravel;
 
+use DateTimeInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\PendingRequest;
@@ -92,11 +93,18 @@ class SciClient
      * Commande une course express et débite votre crédit (rendu si aucun coursier ne la prend ou si vous l'annulez avant
      * le départ). Avec une « reference », répéter l'appel renvoie la course existante : seul cet appel est réessayé.
      *
-     * @param  array<string, mixed>  $input  reference, city, pickup{name,phone,address,lat,lng}, dropoff{name,phone,address,lat,lng,note}, contents, recipient_locale
-     * @return array<string, mixed> code, status, price, delivery_code, tracking_url, courier…
+     * Commande pas encore prête : « ready_at » (date PHP ou ISO 8601 avec fuseau) ; la course n'est proposée aux coursiers
+     * que peu avant, et le délai de recherche compte à partir de là.
+     *
+     * @param  array<string, mixed>  $input  reference, city, pickup{name,phone,address,lat,lng}, dropoff{name,phone,address,lat,lng,note}, contents, recipient_locale, ready_at, vehicle (bike, moto, car)
+     * @return array<string, mixed> code, status, price, delivery_code, tracking_url, ready_at, courier…
      */
     public function createExpressDelivery(array $input): array
     {
+        if (($input['ready_at'] ?? null) instanceof DateTimeInterface) {
+            $input['ready_at'] = $input['ready_at']->format(DateTimeInterface::ATOM);
+        }
+
         return $this->call('post', 'express/deliveries', $input, retry: filled($input['reference'] ?? null));
     }
 
